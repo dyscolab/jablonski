@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: `strip_units` works on spectroscopic systems. The `energy` of `SingletState`, `TripletState` and `ConstantGroundState` becomes its magnitude in base units (J). Stripped models are plain `System`s, so jablonski's spectra functions and `pump_from_laser` need the original model.
+
 ## 0.5.0
 
 - Requires poincare 1.3.0.

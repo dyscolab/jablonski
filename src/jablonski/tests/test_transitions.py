@@ -1,4 +1,5 @@
 import numpy as np
+import pint
 import pytest
 from poincare import Parameter, Simulator, assign
 from poincare.solvers import LSODA
@@ -536,3 +537,24 @@ def test_check_all_nested():
 
     with pytest.warns(UserWarning, match="fluorescence rate"):
         check_all(Outer)
+
+
+def test_strip_units_strips_energies():
+    from poincare import strip_units
+
+    class Model(SpectroscopicSystem):
+        ground = initial(0 * ureg.eV, default=1)
+        excited = initial(2 * ureg.eV, default=0)
+        constant = ConstantGroundState(default=1, energy=0.5)
+        rate: Parameter = assign(default=1e8 / ureg.s)
+        absorption = Absorption(ground=ground, excited=excited, rate=1e-16 * ureg.cm**2)
+        fluorescence = Fluorescence(ground=ground, excited=excited, rate=rate)
+
+    Unitless = strip_units(Model)
+    # Energies are magnitudes in base units (J), like every other quantity
+    assert Unitless.excited.energy == pytest.approx((2 * ureg.eV).to("J").magnitude)
+    assert Unitless.constant.energy == pytest.approx((0.5 * ureg.eV).to("J").magnitude)
+    assert not isinstance(Unitless.excited.energy, pint.Quantity)
+    assert Unitless.fluorescence.excited is Unitless.excited
+    assert Unitless.rate.default == pytest.approx(1e8)
+    assert Unitless.absorption.rate.default == pytest.approx(1e-20)

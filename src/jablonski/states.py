@@ -11,9 +11,9 @@ Molecular states.
 from typing import Literal, TypeAlias, overload
 
 import pint
-from poincare import Independent, Parameter, System, Variable
+from poincare import Independent, Parameter, System, Variable, units
 from poincare._node import Node
-from poincare.types import Initial
+from poincare.types import Initial, strip_variable
 from typing_extensions import dataclass_transform
 
 from ._typing import SpinMultiplicity
@@ -87,6 +87,22 @@ class ConstantGroundState(Parameter):
         copy = super()._copy_from(parent=parent)
         copy.energy = self.energy
         return copy
+
+
+@units.strip_node.register
+def _strip_spin_state(node: SpinState, stripper: units.UnitStripper) -> SpinState:
+    copy = strip_variable(node, stripper)
+    copy.energy = units.to_base_magnitude(node.energy)
+    return copy
+
+
+@units.strip_node.register
+def _strip_constant_ground_state(
+    node: ConstantGroundState, stripper: units.UnitStripper
+) -> ConstantGroundState:
+    copy = node.__class__(default=stripper.substitute(node.default))
+    copy.energy = units.to_base_magnitude(node.energy)
+    return copy
 
 
 SingletStateLike: TypeAlias = SingletState | ConstantGroundState
